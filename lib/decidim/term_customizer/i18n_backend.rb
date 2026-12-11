@@ -20,20 +20,20 @@ module Decidim
         end
 
         def initialized?
-          !@translations.nil?
+          !Current.translations.nil?
         end
 
         # Clean up translations hash on reload!
         def reload!
-          @translations = nil
+          Current.translations = nil
           super
         end
 
         def translations
-          return @translations if @translations
+          return Current.translations if Current.translations
           return {} unless TermCustomizer.loader
 
-          @translations = TermCustomizer.loader.translations_hash
+          Current.translations = TermCustomizer.loader.translations_hash
         end
 
         protected

@@ -16,6 +16,7 @@ module Decidim
     # and views, configure your own context resolver.
     mattr_accessor :controller_context_class, default: Decidim::TermCustomizer::Context::ControllerContext
 
+    autoload :Current, "decidim/term_customizer/current"
     autoload :I18nBackend, "decidim/term_customizer/i18n_backend"
     autoload :Import, "decidim/term_customizer/import"
     autoload :Loader, "decidim/term_customizer/loader"
@@ -30,8 +31,12 @@ module Decidim
 
     EMPTY_HASH = {}.freeze
 
-    class << self
-      attr_accessor :loader
+    def self.loader
+      Current.loader
+    end
+
+    def self.loader=(loader)
+      Current.loader = loader
     end
 
     def self.manifests

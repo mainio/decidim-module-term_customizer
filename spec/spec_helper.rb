@@ -47,5 +47,9 @@ RSpec.configure do |config|
     ActiveSupport::Notifications.unsubscribe(
       "start_processing.action_controller"
     )
+
+    # The loader and the translations are kept per request, so do not let them
+    # leak from one test to another.
+    Decidim::TermCustomizer::Current.reset
   end
 end
