@@ -186,4 +186,47 @@ describe Decidim::TermCustomizer::I18nBackend do
       end
     end
   end
+
+  context "when another thread switches the loader in the middle of a request" do
+    let(:loader_a) { double(translations_hash: { en: { decidim: { term1: "Term A" } } }) }
+    let(:loader_b) { double(translations_hash: { en: { decidim: { term1: "Term B" } } }) }
+
+    it "keeps the translations of the current thread" do
+      a_loaded = Queue.new
+      b_loaded = Queue.new
+
+      thread_a = Thread.new do
+        Decidim::TermCustomizer.loader = loader_a
+        subject.reload!
+        a_loaded << true
+        b_loaded.pop(timeout: 5)
+        subject.translate(:en, "decidim.term1")
+      end
+      thread_b = Thread.new do
+        a_loaded.pop(timeout: 5)
+        Decidim::TermCustomizer.loader = loader_b
+        subject.reload!
+        b_loaded << true
+        subject.translate(:en, "decidim.term1")
+      end
+
+      expect(thread_a.join(10)&.value).to eq("Term A")
+      expect(thread_b.join(10)&.value).to eq("Term B")
+    end
+  end
+
+  context "when the request has finished" do
+    let(:loader) { double(translations_hash: { en: { decidim: { term1: "Term 1" } } }) }
+
+    it "does not leave the loader for the next request on the same thread" do
+      Rails.application.executor.wrap do
+        Decidim::TermCustomizer.loader = loader
+        subject.reload!
+        expect(subject.translate(:en, "decidim.term1")).to eq("Term 1")
+      end
+
+      expect(Decidim::TermCustomizer.loader).to be_nil
+      expect(subject.initialized?).to be(false)
+    end
+  end
 end
