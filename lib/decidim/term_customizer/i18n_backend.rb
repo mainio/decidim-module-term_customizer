@@ -30,10 +30,13 @@ module Decidim
         end
 
         def translations
-          return Current.translations if Current.translations
-          return {} unless TermCustomizer.loader
+          translations = Current.translations
+          return translations if translations
 
-          Current.translations = TermCustomizer.loader.translations_hash
+          loader = TermCustomizer.loader
+          return {} unless loader
+
+          Current.translations = loader.translations_hash
         end
 
         protected

@@ -199,19 +199,19 @@ describe Decidim::TermCustomizer::I18nBackend do
         Decidim::TermCustomizer.loader = loader_a
         subject.reload!
         a_loaded << true
-        b_loaded.pop
+        b_loaded.pop(timeout: 5)
         subject.translate(:en, "decidim.term1")
       end
       thread_b = Thread.new do
-        a_loaded.pop
+        a_loaded.pop(timeout: 5)
         Decidim::TermCustomizer.loader = loader_b
         subject.reload!
         b_loaded << true
         subject.translate(:en, "decidim.term1")
       end
 
-      expect(thread_a.value).to eq("Term A")
-      expect(thread_b.value).to eq("Term B")
+      expect(thread_a.join(10)&.value).to eq("Term A")
+      expect(thread_b.join(10)&.value).to eq("Term B")
     end
   end
 
